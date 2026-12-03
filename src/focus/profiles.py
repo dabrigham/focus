@@ -42,7 +42,7 @@ PROFILES: dict[str, FocusProfile] = {
             "deep bass, broad synthesis, no vocals, consistent energy, "
             "subtle evolving textures, hypnotic rhythm"
         ),
-        modulation_freq=18.0,  # High Beta for intense focus
+        modulation_freq=16.0,  # Mid-high Beta for intense focus
         modulation_depth=0.35,
         bpm=120,
         density=0.4,
@@ -136,6 +136,38 @@ PROFILES: dict[str, FocusProfile] = {
         brightness=0.8,
         intro_prompt="light dawning, warmth spreading gently, hope awakening softly",
         outro_prompt="light softening into golden glow, warmth lingering, peaceful gratitude",
+    ),
+    "lo-fi": FocusProfile(
+        name="lo-fi",
+        description="Lo-fi hip hop beats with a steady 16 Hz pulse for sustained focus",
+        prompt=(
+            "Lo-fi hip hop beats, dusty boom bap drums, mellow Rhodes chords, "
+            "warm muted bass, soft vinyl crackle, tape saturation, no vocals, "
+            "relaxed head-nod groove, consistent energy"
+        ),
+        modulation_freq=16.0,  # Mid-high Beta for steady focus
+        modulation_depth=0.30,
+        bpm=80,
+        density=0.35,
+        brightness=0.4,
+        intro_prompt="needle dropping, beat fading in, chords settling into the groove",
+        outro_prompt="beat thinning out, tape slowing, warm chords lingering, soft fade",
+    ),
+    "grooves": FocusProfile(
+        name="grooves",
+        description="Groovy, rhythmic instrumentals with a 16 Hz pulse for momentum",
+        prompt=(
+            "Groovy instrumental funk, tight syncopated drums, round electric bassline, "
+            "clean rhythm guitar, warm keys, no vocals, "
+            "laid-back pocket, steady rhythmic drive, smooth repetitive grooves"
+        ),
+        modulation_freq=16.0,  # Mid-high Beta for focused momentum
+        modulation_depth=0.30,
+        bpm=105,
+        density=0.5,
+        brightness=0.55,
+        intro_prompt="drums kicking in, bassline locking into the pocket, groove building",
+        outro_prompt="groove easing back, instruments dropping out, bass fading, smooth ending",
     ),
 }
 
