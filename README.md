@@ -2,7 +2,7 @@
 
 > **Personal copy** of [cubny/focus](https://github.com/cubny/focus) (MIT License).
 > Changes: deep-work modulates at 16 Hz instead of 18 Hz, and two new 16 Hz profiles,
-> `lo-fi` and `grooves`, are added.
+> `lo-fi` and `grooves`, are added. A phone web player is in `docs/`.
 
 A proof-of-concept for generating focus-enhancing music using neural entrainment.
 
@@ -22,6 +22,14 @@ The system includes professional audio processing to enhance the listening exper
 - **Spatial Ambience**: Schroeder reverb algorithm creates a comfortable acoustic space
 - **Stereo Widening**: M/S processing for a wider, more immersive soundstage
 - **Safety Limiter**: True Peak limiting prevents digital clipping and ensures consistent volume
+
+## Listen on your phone
+
+Open **https://dabrigham.github.io/focus/** in your phone's browser, paste your Gemini API key,
+pick a profile and tap Play. It streams Lyria live and applies the same amplitude modulation
+in the browser, so no computer is needed. Your key stays on the phone and goes only to Google.
+Keep the screen on while listening; use Share, then Add to Home Screen for an app icon.
+The player lives in `docs/index.html` and is served by GitHub Pages from the `docs` folder.
 
 ## Installation
 

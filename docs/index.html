@@ -1,0 +1,383 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Focus">
+<meta name="theme-color" content="#0f1115">
+<title>Focus Player</title>
+<style>
+  :root {
+    --bg: #f6f6f3; --panel: #ffffff; --text: #1b1d22; --muted: #646a75;
+    --line: #e2e2dc; --accent: #3a5bd9; --accent-text: #ffffff; --warn: #a1450f;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #0f1115; --panel: #181b21; --text: #eceef2; --muted: #9aa1ad;
+      --line: #2a2e36; --accent: #7d97ff; --accent-text: #0f1115; --warn: #f0a46b;
+    }
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--bg); color: var(--text); }
+  body {
+    font: 16px/1.45 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    padding: max(16px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom));
+    max-width: 520px; margin: 0 auto;
+  }
+  h1 { font-size: 22px; margin: 4px 0 2px; }
+  .sub { color: var(--muted); margin: 0 0 16px; font-size: 14px; }
+  .panel {
+    background: var(--panel); border: 1px solid var(--line); border-radius: 14px;
+    padding: 14px; margin-bottom: 12px;
+  }
+  label { display: block; font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  input[type=password], input[type=text], select {
+    width: 100%; font: inherit; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px 12px;
+  }
+  .row { display: flex; gap: 10px; align-items: center; }
+  .row > * { flex: 1; }
+  .check { display: flex; gap: 8px; align-items: center; font-size: 14px; color: var(--muted); margin-top: 8px; }
+  .profiles { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+  .profiles button {
+    font: inherit; text-align: left; color: var(--text); background: var(--bg);
+    border: 1px solid var(--line); border-radius: 10px; padding: 10px; cursor: pointer;
+  }
+  .profiles button[aria-pressed=true] { border-color: var(--accent); outline: 2px solid var(--accent); }
+  .profiles .name { font-weight: 600; display: block; }
+  .profiles .hz { font-size: 13px; color: var(--muted); }
+  .slider { margin-top: 12px; }
+  .slider .val { float: right; color: var(--text); font-variant-numeric: tabular-nums; }
+  input[type=range] { width: 100%; accent-color: var(--accent); }
+  .play {
+    width: 100%; font: 600 18px/1 inherit; font-family: inherit; padding: 16px;
+    border: 0; border-radius: 14px; background: var(--accent); color: var(--accent-text); cursor: pointer;
+  }
+  .secondary {
+    font: inherit; padding: 10px; border-radius: 10px; border: 1px solid var(--line);
+    background: var(--panel); color: var(--text); cursor: pointer;
+  }
+  #status { font-size: 14px; color: var(--muted); min-height: 1.4em; margin: 10px 2px 0; }
+  #status.warn { color: var(--warn); }
+  .note { font-size: 13px; color: var(--muted); }
+  a { color: var(--accent); }
+</style>
+</head>
+<body>
+<h1>Focus Player</h1>
+<p class="sub">Live AI focus music with neural-entrainment modulation, on your phone. Headphones recommended.</p>
+
+<div class="panel">
+  <label for="key">Gemini API key</label>
+  <input id="key" type="password" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Paste your key from AI Studio">
+  <div class="check"><input id="remember" type="checkbox" checked><label for="remember" style="margin:0">Remember on this device only</label></div>
+</div>
+
+<div class="panel">
+  <label>Profile</label>
+  <div class="profiles" id="profiles"></div>
+  <div class="slider">
+    <label for="freq">Modulation <span class="val" id="freqVal"></span></label>
+    <input id="freq" type="range" min="8" max="22" step="0.5">
+  </div>
+  <div class="slider">
+    <label for="depth">Depth <span class="val" id="depthVal"></span></label>
+    <input id="depth" type="range" min="0" max="0.6" step="0.05">
+  </div>
+  <div class="slider">
+    <label for="vol">Volume <span class="val" id="volVal"></span></label>
+    <input id="vol" type="range" min="0" max="1" step="0.05" value="0.8">
+  </div>
+</div>
+
+<button class="play" id="play">Play</button>
+<div class="row" style="margin-top:10px">
+  <button class="secondary" id="next" disabled>New take</button>
+  <button class="secondary" id="stop" disabled>Stop</button>
+</div>
+<p id="status"></p>
+
+<p class="note">Your key goes straight from this device to Google and is never sent anywhere else. Sessions renew every 9 minutes on their own. Keep the screen on while listening; locking the phone may pause audio. For an app-like icon, use Share, then Add to Home Screen.</p>
+
+<!-- Mirrors src/focus/profiles.py. tests/test_web_player.py checks they stay in sync. -->
+<script type="application/json" id="profile-data">
+[
+  {"name": "deep-work", "label": "Deep work", "modulation_freq": 16.0, "modulation_depth": 0.35, "bpm": 120, "density": 0.4, "brightness": 0.3,
+   "prompt": "Dark electronic ambient, steady pulse, minimal percussion, deep bass, broad synthesis, no vocals, consistent energy, subtle evolving textures, hypnotic rhythm"},
+  {"name": "lo-fi", "label": "Lo-fi", "modulation_freq": 16.0, "modulation_depth": 0.30, "bpm": 80, "density": 0.35, "brightness": 0.4,
+   "prompt": "Lo-fi hip hop beats, dusty boom bap drums, mellow Rhodes chords, warm muted bass, soft vinyl crackle, tape saturation, no vocals, relaxed head-nod groove, consistent energy"},
+  {"name": "grooves", "label": "Grooves", "modulation_freq": 16.0, "modulation_depth": 0.30, "bpm": 105, "density": 0.5, "brightness": 0.55,
+   "prompt": "Groovy instrumental funk, tight syncopated drums, round electric bassline, clean rhythm guitar, warm keys, no vocals, laid-back pocket, steady rhythmic drive, smooth repetitive grooves"},
+  {"name": "light-study", "label": "Light study", "modulation_freq": 12.0, "modulation_depth": 0.25, "bpm": 85, "density": 0.3, "brightness": 0.5,
+   "prompt": "Lo-fi beats, warm piano chords, gentle rhythm, ambient texture, soft vinyl crackle, no vocals, cozy atmosphere, slow tempo"},
+  {"name": "adhd-support", "label": "ADHD support", "modulation_freq": 15.0, "modulation_depth": 0.40, "bpm": 128, "density": 0.5, "brightness": 0.4,
+   "prompt": "Ambient techno, consistent driving beat, steady energy, broad synthesis, layered textures, no vocals, predictable progression, subtle pink noise undertone"},
+  {"name": "creative-flow", "label": "Creative flow", "modulation_freq": 10.0, "modulation_depth": 0.20, "bpm": 90, "density": 0.25, "brightness": 0.6,
+   "prompt": "Atmospheric ambient, evolving soundscapes, ethereal pads, gentle movement, space and reverb, no vocals, dreamy textures, organic sounds"},
+  {"name": "energetic", "label": "Energetic", "modulation_freq": 20.0, "modulation_depth": 0.40, "bpm": 140, "density": 0.6, "brightness": 0.7,
+   "prompt": "Driving electronic, punchy drums, energetic bassline, bright synth leads, powerful rhythms, no vocals, dynamic tension, forward momentum, bold synthesis"},
+  {"name": "uplifting", "label": "Uplifting", "modulation_freq": 14.0, "modulation_depth": 0.30, "bpm": 110, "density": 0.45, "brightness": 0.8,
+   "prompt": "Uplifting melodic ambient, warm major chords, bright arpeggios, hopeful progressions, shimmering pads, no vocals, positive energy, gentle euphoria, inspiring textures"}
+]
+</script>
+
+<script>
+(() => {
+  const PROFILES = JSON.parse(document.getElementById("profile-data").textContent);
+  const WS_URL = "wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1alpha.GenerativeService.BidiGenerateMusic";
+  const MODEL = "models/lyria-realtime-exp";
+  const SAMPLE_RATE = 48000;
+  const ROTATE_AFTER_MS = 9 * 60 * 1000; // Lyria sessions end at 10 minutes
+  const CROSSFADE_S = 3;
+
+  const $ = (id) => document.getElementById(id);
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch {} },
+    del(k) { try { localStorage.removeItem(k); } catch {} },
+  };
+
+  let selected = PROFILES.find((p) => p.name === store.get("focus.profile")) || PROFILES[1];
+  let ctx = null, modGain = null, modOsc = null, modDepthGain = null, master = null;
+  let current = null;       // active Session
+  let rotateTimer = null;
+  let wakeLock = null;
+  let playing = false;
+
+  // ---------- UI ----------
+  function renderProfiles() {
+    const box = $("profiles");
+    box.innerHTML = "";
+    for (const p of PROFILES) {
+      const b = document.createElement("button");
+      b.type = "button";
+      b.setAttribute("aria-pressed", String(p === selected));
+      b.innerHTML = `<span class="name"></span><span class="hz"></span>`;
+      b.querySelector(".name").textContent = p.label;
+      b.querySelector(".hz").textContent = `${p.modulation_freq} Hz · ${p.bpm} BPM`;
+      b.onclick = () => selectProfile(p);
+      box.appendChild(b);
+    }
+  }
+  function selectProfile(p) {
+    const changed = p !== selected;
+    selected = p;
+    store.set("focus.profile", p.name);
+    $("freq").value = p.modulation_freq;
+    $("depth").value = p.modulation_depth;
+    updateLabels();
+    applyModulation();
+    renderProfiles();
+    if (changed && playing) startSession(true); // crossfade into the new style
+  }
+  function updateLabels() {
+    $("freqVal").textContent = `${Number($("freq").value).toFixed(1)} Hz`;
+    $("depthVal").textContent = Number($("depth").value).toFixed(2);
+    $("volVal").textContent = `${Math.round($("vol").value * 100)}%`;
+  }
+  function setStatus(msg, warn = false) {
+    $("status").textContent = msg;
+    $("status").className = warn ? "warn" : "";
+  }
+  function setPlayingUI(on) {
+    playing = on;
+    $("play").textContent = on ? "Playing" : "Play";
+    $("play").disabled = on;
+    $("next").disabled = !on;
+    $("stop").disabled = !on;
+  }
+
+  // ---------- Audio graph ----------
+  // modulator = (1 - depth) + depth * 0.5 * (1 + cos(2*pi*f*t)) = (1 - depth/2) + (depth/2) * cos(...)
+  // Same envelope as src/focus/dsp/entrainment.py: only ever reduces volume.
+  function ensureAudio() {
+    if (ctx) return;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    ctx = new AC({ sampleRate: SAMPLE_RATE });
+    master = ctx.createGain();
+    modGain = ctx.createGain();
+    modOsc = ctx.createOscillator();
+    modDepthGain = ctx.createGain();
+    modOsc.type = "sine";
+    modOsc.connect(modDepthGain).connect(modGain.gain);
+    modGain.connect(master).connect(ctx.destination);
+    modOsc.start();
+    applyModulation();
+    master.gain.value = Number($("vol").value);
+  }
+  function applyModulation() {
+    if (!ctx) return;
+    const f = Number($("freq").value), d = Number($("depth").value), t = ctx.currentTime;
+    modOsc.frequency.setTargetAtTime(f, t, 0.05);
+    modGain.gain.setTargetAtTime(1 - d / 2, t, 0.05);
+    modDepthGain.gain.setTargetAtTime(d / 2, t, 0.05);
+  }
+
+  // ---------- Lyria session ----------
+  class Session {
+    constructor(profile, key, fadeIn) {
+      this.profile = profile;
+      this.out = ctx.createGain();
+      this.out.gain.value = fadeIn ? 0 : 1;
+      this.out.connect(modGain);
+      this.fadeIn = fadeIn;
+      this.nextTime = 0;
+      this.started = false;
+      this.closed = false;
+      this.queue = Promise.resolve();
+      this.onFirstAudio = null;
+      this.ws = new WebSocket(`${WS_URL}?key=${encodeURIComponent(key)}`);
+      this.ws.onopen = () => this.setup();
+      this.ws.onmessage = (ev) => { this.queue = this.queue.then(() => this.handle(ev)); };
+      this.ws.onerror = () => { if (!this.closed) setStatus("Couldn't reach Lyria. Check your key and connection.", true); };
+      this.ws.onclose = (ev) => {
+        if (this.closed) return;
+        this.closed = true;
+        if (this === current && playing) {
+          const why = ev.reason ? `: ${ev.reason}` : "";
+          setStatus(`Connection closed${why}`, true);
+          stopAll(false);
+        }
+      };
+    }
+    send(obj) { if (this.ws.readyState === 1) this.ws.send(JSON.stringify(obj)); }
+    setup() {
+      const p = this.profile;
+      this.send({ setup: { model: MODEL } });
+      this.send({ clientContent: { weightedPrompts: [{ text: p.prompt, weight: 1.0 }] } });
+      this.send({ musicGenerationConfig: { bpm: p.bpm, density: p.density, brightness: p.brightness, temperature: 1.0, guidance: 4.0 } });
+      this.send({ playbackControl: "PLAY" });
+    }
+    async handle(ev) {
+      const raw = ev.data instanceof Blob ? await ev.data.text() : ev.data;
+      let msg;
+      try { msg = JSON.parse(raw); } catch { return; }
+      if (msg.filteredPrompt) setStatus(`Lyria skipped part of the prompt: ${msg.filteredPrompt.filteredReason || "filtered"}`, true);
+      const chunks = msg.serverContent && msg.serverContent.audioChunks;
+      if (!chunks || this.closed) return;
+      for (const c of chunks) this.schedule(c.data);
+    }
+    schedule(b64) {
+      const bin = atob(b64);
+      const n = bin.length >> 1;
+      if (n < 2) return;
+      const frames = n >> 1;
+      const buf = ctx.createBuffer(2, frames, SAMPLE_RATE);
+      const L = buf.getChannelData(0), R = buf.getChannelData(1);
+      for (let i = 0, j = 0; i < frames; i++, j += 4) {
+        let l = bin.charCodeAt(j) | (bin.charCodeAt(j + 1) << 8);
+        let r = bin.charCodeAt(j + 2) | (bin.charCodeAt(j + 3) << 8);
+        if (l & 0x8000) l -= 0x10000;
+        if (r & 0x8000) r -= 0x10000;
+        L[i] = l / 32768; R[i] = r / 32768;
+      }
+      const now = ctx.currentTime;
+      if (!this.started || this.nextTime < now + 0.05) {
+        this.nextTime = now + 0.4; // small cushion against network jitter
+      }
+      const src = ctx.createBufferSource();
+      src.buffer = buf;
+      src.connect(this.out);
+      src.start(this.nextTime);
+      if (!this.started) {
+        this.started = true;
+        if (this.fadeIn) {
+          this.out.gain.setValueAtTime(0, this.nextTime);
+          this.out.gain.linearRampToValueAtTime(1, this.nextTime + CROSSFADE_S);
+        }
+        if (this.onFirstAudio) this.onFirstAudio(this.nextTime);
+      }
+      this.nextTime += buf.duration;
+    }
+    fadeOutAndClose(at) {
+      const t = Math.max(at, ctx.currentTime);
+      this.out.gain.cancelScheduledValues(t);
+      this.out.gain.setValueAtTime(this.out.gain.value, t);
+      this.out.gain.linearRampToValueAtTime(0, t + CROSSFADE_S);
+      setTimeout(() => this.close(), (t - ctx.currentTime + CROSSFADE_S + 0.5) * 1000);
+    }
+    close() {
+      if (this.closed && this.ws.readyState > 1) return;
+      this.closed = true;
+      try { this.send({ playbackControl: "STOP" }); } catch {}
+      try { this.ws.close(); } catch {}
+      try { this.out.disconnect(); } catch {}
+    }
+  }
+
+  function startSession(crossfade) {
+    const key = $("key").value.trim();
+    const old = current;
+    const s = new Session(selected, key, crossfade && !!old);
+    current = s;
+    setStatus(old ? `Switching to ${selected.label}…` : `Connecting… (${selected.label})`);
+    s.onFirstAudio = (t) => {
+      setStatus(`Playing ${selected.label} at ${Number($("freq").value).toFixed(1)} Hz`);
+      if (old) old.fadeOutAndClose(t);
+      updateMediaSession();
+    };
+    clearTimeout(rotateTimer);
+    rotateTimer = setTimeout(() => { if (playing) startSession(true); }, ROTATE_AFTER_MS);
+  }
+
+  async function play() {
+    const key = $("key").value.trim();
+    if (!key) { setStatus("Paste your Gemini API key first.", true); $("key").focus(); return; }
+    if ($("remember").checked) store.set("focus.key", key); else store.del("focus.key");
+    ensureAudio();
+    if (ctx.state !== "running") await ctx.resume();
+    setPlayingUI(true);
+    startSession(false);
+    await requestWakeLock();
+  }
+
+  async function requestWakeLock() {
+    if (!("wakeLock" in navigator) || wakeLock) return;
+    try {
+      wakeLock = await navigator.wakeLock.request("screen");
+      wakeLock.addEventListener("release", () => { wakeLock = null; });
+    } catch {}
+  }
+
+  function stopAll(resetStatus = true) {
+    clearTimeout(rotateTimer);
+    if (current) { current.close(); current = null; }
+    setPlayingUI(false);
+    if (resetStatus) setStatus("Stopped.");
+    if (wakeLock) { wakeLock.release().catch(() => {}); wakeLock = null; }
+  }
+
+  function updateMediaSession() {
+    if (!("mediaSession" in navigator)) return;
+    try {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: `Focus · ${selected.label}`, artist: `${Number($("freq").value).toFixed(1)} Hz modulation` });
+      navigator.mediaSession.setActionHandler("pause", () => stopAll());
+      navigator.mediaSession.setActionHandler("stop", () => stopAll());
+      navigator.mediaSession.setActionHandler("play", () => { if (!playing) play(); });
+    } catch {}
+  }
+
+  // ---------- Wire up ----------
+  $("key").value = store.get("focus.key") || "";
+  $("remember").onchange = () => { if (!$("remember").checked) store.del("focus.key"); };
+  $("freq").oninput = () => { updateLabels(); applyModulation(); };
+  $("depth").oninput = () => { updateLabels(); applyModulation(); };
+  $("vol").oninput = () => { updateLabels(); if (master) master.gain.setTargetAtTime(Number($("vol").value), ctx.currentTime, 0.05); };
+  $("play").onclick = play;
+  $("stop").onclick = () => stopAll();
+  $("next").onclick = () => { if (playing) startSession(true); };
+  document.addEventListener("visibilitychange", async () => {
+    if (document.visibilityState === "visible" && playing) {
+      if (ctx && ctx.state !== "running") { try { await ctx.resume(); } catch {} }
+      await requestWakeLock();
+    }
+  });
+
+  selectProfile(selected);
+})();
+</script>
+</body>
+</html>
