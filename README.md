@@ -6,7 +6,7 @@
 
 A proof-of-concept for generating focus-enhancing music using neural entrainment.
 
-![](https://github.com/cubny/focus/blob/main/rec.gif)
+![](rec.gif)
 
 ## How It Works
 
@@ -30,7 +30,7 @@ The system includes professional audio processing to enhance the listening exper
 Run the installer script to automatically set up Focus Music and its dependencies:
 
 ```bash
-curl -LsSf https://raw.githubusercontent.com/cubny/focus/main/install.sh | bash
+curl -LsSf https://raw.githubusercontent.com/dabrigham/focus/main/install.sh | bash
 ```
 
 This will:
@@ -53,8 +53,8 @@ If you prefer to install manually:
 # 1. Install uv (if not already installed)
 curl -LsSf https://astral.sh/uv/install.sh | sh
 
-# 2. Install focus as a CLI tool
-uv tool install focus-music
+# 2. Install focus as a CLI tool (from this fork)
+uv tool install --force "git+https://github.com/dabrigham/focus.git"
 
 # 3. Set your API key and run
 export GOOGLE_API_KEY="your-api-key"
@@ -65,7 +65,7 @@ focus start --profile deep-work
 
 ```bash
 # Run focus directly without permanent installation
-uvx focus-music start --profile deep-work
+uvx --from "git+https://github.com/dabrigham/focus.git" focus start --profile lo-fi
 ```
 
 <details>
@@ -74,7 +74,7 @@ uvx focus-music start --profile deep-work
 For development, clone the repository and use `uv sync`:
 
 ```bash
-git clone https://github.com/cubny/focus.git
+git clone https://github.com/dabrigham/focus.git
 cd focus
 
 # Install uv if needed
@@ -120,7 +120,7 @@ source .venv/bin/activate
 pip install focus-music
 
 # Or install from source
-git clone https://github.com/cubny/focus.git
+git clone https://github.com/dabrigham/focus.git
 cd focus
 pip install -e ".[dev]"
 ```

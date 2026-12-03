@@ -1,13 +1,13 @@
 #!/usr/bin/env bash
 #
 # Focus Music Installer
-# https://github.com/cubny/focus
+# https://github.com/dabrigham/focus (fork of https://github.com/cubny/focus)
 #
 # This script installs Focus Music and its dependencies (uv, PortAudio).
 # It works on macOS and Linux.
 #
 # Usage:
-#   curl -LsSf https://raw.githubusercontent.com/cubny/focus/main/install.sh | bash
+#   curl -LsSf https://raw.githubusercontent.com/dabrigham/focus/main/install.sh | bash
 #
 # Or download and run:
 #   chmod +x install.sh && ./install.sh
@@ -16,7 +16,7 @@
 set -e
 
 # --- Configuration ---
-REPO_URL="https://github.com/cubny/focus.git"
+REPO_URL="https://github.com/dabrigham/focus.git"
 INSTALL_DIR="${FOCUS_HOME:-$HOME/.local/share/focus}"
 BIN_DIR="${HOME}/.local/bin"
 MIN_PYTHON_VERSION="3.12"
@@ -137,14 +137,10 @@ install_focus() {
     
     # Use uv tool install for global CLI availability
     # --python flag ensures we use Python 3.12+
-    if uv tool install --python ">=${MIN_PYTHON_VERSION}" focus-music 2>/dev/null; then
-        success "Focus Music installed from PyPI"
-    else
-        # Fallback: install from git if not on PyPI yet
-        info "Installing from GitHub repository..."
-        uv tool install --python ">=${MIN_PYTHON_VERSION}" "git+${REPO_URL}"
-        success "Focus Music installed from GitHub"
-    fi
+    # Install from this fork (the PyPI package is the original, without the 16 Hz changes).
+    # --force replaces any earlier install of focus-music.
+    uv tool install --force --python ">=${MIN_PYTHON_VERSION}" "git+${REPO_URL}"
+    success "Focus Music installed from GitHub"
 }
 
 setup_path() {
@@ -205,7 +201,7 @@ print_success() {
     echo "  3. List available profiles:"
     echo -e "     ${BLUE}focus profiles${NC}"
     echo ""
-    echo -e "${BOLD}Documentation:${NC} https://github.com/cubny/focus"
+    echo -e "${BOLD}Documentation:${NC} https://github.com/dabrigham/focus"
     echo ""
 }
 
